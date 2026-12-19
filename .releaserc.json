@@ -23,12 +23,12 @@
             { "type": "fix", "section": "Bug Fixes" },
             { "type": "perf", "section": "Performance" },
             { "type": "revert", "section": "Reverts" },
-            { "type": "docs", "hidden": true },
-            { "type": "refactor", "hidden": true },
-            { "type": "test", "hidden": true },
-            { "type": "ci", "hidden": true },
-            { "type": "build", "hidden": true },
-            { "type": "chore", "hidden": true }
+            { "type": "docs", "effect": "hidden" },
+            { "type": "refactor", "effect": "hidden" },
+            { "type": "test", "effect": "hidden" },
+            { "type": "ci", "effect": "hidden" },
+            { "type": "build", "effect": "hidden" },
+            { "type": "chore", "effect": "hidden" }
           ]
         }
       }
