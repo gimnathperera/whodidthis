@@ -71,6 +71,29 @@ function moveTo(editor: vscode.TextEditor, line: number): void {
   editor.selection = new vscode.Selection(line, 0, line, 0);
 }
 
+/**
+ * Presses Enter in the open Quick Pick every 400 ms until a diff editor opens, instead of
+ * guessing how long each Quick Pick takes to appear. Enter with no Quick Pick open does nothing.
+ */
+async function acceptUntilDiff(what: string): Promise<vscode.TabInputTextDiff> {
+  let lastAccept = 0;
+  try {
+    return await waitFor(async () => {
+      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+      if (input instanceof vscode.TabInputTextDiff) return input;
+      if (Date.now() - lastAccept > 400) {
+        lastAccept = Date.now();
+        await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+      }
+      return undefined;
+    }, what, 20000);
+  } catch (error) {
+    const tab = vscode.window.tabGroups.activeTabGroup.activeTab;
+    const kind = (tab?.input as object | undefined)?.constructor?.name ?? 'none';
+    throw new Error(`${(error as Error).message}; active tab: "${tab?.label ?? 'none'}" (${kind})`);
+  }
+}
+
 async function closeAll(): Promise<void> {
   await vscode.commands.executeCommand('workbench.action.closeAllEditors');
 }
@@ -257,12 +280,7 @@ describe('WhoDidThis in VS Code', function () {
   it('opens file history and the selected commit', async () => {
     await open(file, 0);
     void vscode.commands.executeCommand('whodidthis.viewFileHistory');
-    await sleep(1500);
-    await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
-    const tab = await waitFor(() => {
-      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-      return input instanceof vscode.TabInputTextDiff ? input : undefined;
-    }, 'history diff');
+    const tab = await acceptUntilDiff('history diff');
     const right = await vscode.workspace.openTextDocument(tab.modified);
     assert.equal(right.lineAt(3).text, 'const c = 30;');
   });
@@ -271,43 +289,33 @@ describe('WhoDidThis in VS Code', function () {
     const editor = await open(file, 0);
     editor.selection = new vscode.Selection(0, 0, 4, 5);
     void vscode.commands.executeCommand('whodidthis.whoElseTouchedThis');
-    await sleep(1000);
-    // Opens the first contributor's changes, then the first change.
-    await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
-    await sleep(300);
-    await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
-    const tab = await waitFor(() => {
-      const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
-      return input instanceof vscode.TabInputTextDiff ? input : undefined;
-    }, 'contributor diff');
+    // Accepts the first contributor, then their first change.
+    const tab = await acceptUntilDiff('contributor diff');
     assert.equal(tab.modified.scheme, 'whodidthis');
   });
 
   it('refreshes attribution after a new commit and a branch switch', async () => {
     const editor = await open(file, 0);
     await waitFor(() => (api.inline.renderedText?.startsWith('You') ? true : undefined), 'annotation');
+    // Nudge the cursor at most once a second: moving it more often than the 80 ms
+    // debounce would keep postponing the fresh blame this test is waiting for.
+    const annotatedWith = (prefix: string) => {
+      let lastNudge = Date.now();
+      return () => {
+        if (Date.now() - lastNudge > 1000) {
+          lastNudge = Date.now();
+          moveTo(editor, 1);
+          moveTo(editor, 0);
+        }
+        return api.inline.isAnnotated(editor.document, 0) && api.inline.renderedText?.startsWith(prefix) ? true : undefined;
+      };
+    };
     repo.git('checkout', '-q', '-b', 'feature');
     repo.write('src/app file.ts', 'const a = 100;\nconst b = 20;\n\nconst c = 30;\nconst d = 4;\n');
     repo.commit('Feature change', CAROL);
-    await waitFor(
-      () => {
-        moveTo(editor, 1);
-        moveTo(editor, 0);
-        return api.inline.renderedText?.startsWith('Carol Jones · ') ? true : undefined;
-      },
-      'attribution after commit',
-      15000,
-    );
+    await waitFor(annotatedWith('Carol Jones · '), 'attribution after commit', 30000);
     repo.git('checkout', '-q', 'main');
-    await waitFor(
-      () => {
-        moveTo(editor, 1);
-        moveTo(editor, 0);
-        return api.inline.renderedText?.startsWith('You · ') ? true : undefined;
-      },
-      'attribution after checkout',
-      15000,
-    );
+    await waitFor(annotatedWith('You · '), 'attribution after checkout', 30000);
   });
 
   it('treats untracked files as uncommitted and ignores ignored files', async () => {
