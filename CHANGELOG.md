@@ -2,6 +2,12 @@
 
 All notable changes to WhoDidThis are documented here. This project follows [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/). Releases are generated automatically from merged pull requests.
 
+## [0.2.1](https://github.com/gimnathperera/whodidthis/compare/v0.2.0...v0.2.1) (2026-12-19)
+
+### Documentation
+
+* **readme:** add screenshots and a demo GIF, trim internal docs ([#6](https://github.com/gimnathperera/whodidthis/issues/6)) ([7818792](https://github.com/gimnathperera/whodidthis/commit/7818792f705e3845e8e6ccc997849d691eef5d71))
+
 ## [0.2.0](https://github.com/gimnathperera/whodidthis/compare/v0.1.0...v0.2.0) (2026-12-19)
 
 ### Features

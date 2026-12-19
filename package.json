@@ -2,7 +2,7 @@
   "name": "whodidthis",
   "displayName": "WhoDidThis — Git Blame, Simply",
   "description": "Who changed it? When? Why? Lightweight current-line Git blame, hover details, diffs, file history and selection contributors. Local, private, zero config.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "gimnathperera",
   "author": "Gimnath Perera",
   "license": "MIT",
