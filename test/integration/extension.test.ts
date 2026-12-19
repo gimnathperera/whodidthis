@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import type { WhoDidThisApi } from '../../src/extension';
 import { ALICE, Author, BOB, CAROL } from '../helpers/tempRepo';
 
-const EXTENSION_ID = 'whodidthis-dev.whodidthis';
+const EXTENSION_ID = 'gimnathperera.whodidthis';
 const workspaceRoot = process.env.WHODIDTHIS_TEST_WORKSPACE as string;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -333,5 +333,5 @@ The tests run against the locally installed VS Code (`useInstallation`). If that
 - [ ] Visual check in the 4 built-in theme types and 2 third-party themes. No screenshots were taken: that would need macOS Screen Recording permission.
 - [ ] Hovering the annotation with a real mouse. The hover provider is tested with `vscode.executeHoverProvider` at the end of the line.
 - [ ] Screen-reader pass; Windows, Linux and non-US keyboard layouts; Remote-SSH, WSL and containers; a real large monorepo.
-- [ ] Replace the placeholder publisher, make the repository public, record the demo GIF, then publish (see `RELEASE.md`). Not authorised yet.
+- [ ] Make the repository public, record the demo GIF, then publish (see `RELEASE.md`). Not authorised yet.
 - [ ] Dev-only `npm audit` reports moderate advisories in `glob`/`minimatch` pulled in by `@vscode/test-cli` and `@vscode/vsce`. They are not shipped in the VSIX, and no fix is available upstream yet.
