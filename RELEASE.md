@@ -25,7 +25,7 @@ The config is in `.releaserc.json`.
 - [x] Repository public; squash merge only, with the PR title as the commit title.
 - [x] Deploy key "semantic-release" (write access) and the `RELEASE_DEPLOY_KEY` Actions secret.
 - [x] Ruleset "main" on the default branch, with the deploy key as the only bypass actor.
-- [ ] **Marketplace Trusted Publishing policy:** on the publisher page, open *Trusted Publishing* and add a GitHub Actions policy for owner `gimnathperera`, repository `whodidthis`, workflow `release.yml`.
+- [x] Marketplace Trusted Publishing policy "Release workflow" on the publisher page: GitHub Actions, owner `gimnathperera`, repository `whodidthis`, workflow `release.yml`, no environment. It covers both the automatic release and the manual re-publish. If you add a GitHub environment to the release job later, set the same environment on the policy, or every publish will be rejected.
 
 ## When something goes wrong
 - **The Marketplace publish failed** (for example a verification error or an expired policy), but the tag and GitHub Release exist: fix the cause, then run *Actions → Release → Run workflow* with `tag` set to the release tag (e.g. `v0.2.0`). It publishes the `.vsix` from that GitHub Release, or builds one from the tag if it is missing.
