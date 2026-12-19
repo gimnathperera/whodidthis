@@ -39,7 +39,6 @@ export interface LineBlame {
 
 export interface HistoryPage {
   entries: LogEntry[];
-  nextPath: string;
   hasMore: boolean;
 }
 
@@ -195,25 +194,17 @@ export class GitService {
 
   /**
    * One page of a file's history, newest first, following renames.
-   * `startPath` is `nextPath` from the previous page (or the file's current path).
+   * `git log --follow` does not combine reliably with `--skip`, so earlier pages are
+   * read again and dropped; people rarely load more than a few pages.
    */
-  async fileHistory(
-    root: string,
-    relPath: string,
-    startPath: string,
-    skip: number,
-    count: number,
-    signal?: AbortSignal,
-  ): Promise<HistoryPage> {
-    const args = ['log', '--follow', '-z', `--format=${LOG_FORMAT}`, '--name-status', `--max-count=${count}`];
-    if (skip > 0) args.push(`--skip=${skip}`);
-    args.push('--', relPath);
+  async fileHistory(root: string, relPath: string, skip: number, count: number, signal?: AbortSignal): Promise<HistoryPage> {
+    const args = ['log', '--follow', '-z', `--format=${LOG_FORMAT}`, '--name-status', `--max-count=${skip + count}`, '--', relPath];
     try {
       const out = await this.git(root, args, signal);
-      const { entries, nextPath } = parseFileLog(out, startPath);
-      return { entries, nextPath, hasMore: entries.length >= count };
+      const { entries } = parseFileLog(out, relPath);
+      return { entries: entries.slice(skip), hasMore: entries.length >= skip + count };
     } catch (error) {
-      if (isUntrackedError(error)) return { entries: [], nextPath: startPath, hasMore: false };
+      if (isUntrackedError(error)) return { entries: [], hasMore: false };
       throw error;
     }
   }

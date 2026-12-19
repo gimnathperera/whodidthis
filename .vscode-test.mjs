@@ -1,17 +1,20 @@
 import { defineConfig } from '@vscode/test-cli';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const userDataDir = mkdtempSync(join(tmpdir(), 'whodidthis-test-user-'));
-const extensionsDir = mkdtempSync(join(tmpdir(), 'whodidthis-test-ext-'));
+const temp = (prefix) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+const userDataDir = temp('whodidthis-test-user-');
+const extensionsDir = temp('whodidthis-test-ext-');
+const workspace = temp('whodidthis-test-ws-');
 
 export default defineConfig({
   files: 'out/test/integration/**/*.test.js',
-  // Prefer the locally installed VS Code to avoid downloading a test build.
-  ...(process.env.WHODIDTHIS_TEST_VSCODE
-    ? { useInstallation: { fromPath: process.env.WHODIDTHIS_TEST_VSCODE } }
-    : {}),
+  workspaceFolder: workspace,
+  // Set WHODIDTHIS_TEST_VSCODE to a VS Code executable to test against an existing
+  // installation instead of downloading a test build into .vscode-test/.
+  ...(process.env.WHODIDTHIS_TEST_VSCODE ? { useInstallation: { fromPath: process.env.WHODIDTHIS_TEST_VSCODE } } : {}),
+  env: { WHODIDTHIS_TEST_WORKSPACE: workspace },
   launchArgs: [
     '--user-data-dir', userDataDir,
     '--extensions-dir', extensionsDir,

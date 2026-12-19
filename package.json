@@ -118,16 +118,46 @@
     ],
     "menus": {
       "commandPalette": [
-        { "command": "whodidthis.showLineDetails", "when": "editorIsOpen" },
-        { "command": "whodidthis.viewChanges", "when": "editorIsOpen" },
-        { "command": "whodidthis.viewFileHistory", "when": "editorIsOpen" },
-        { "command": "whodidthis.whoElseTouchedThis", "when": "editorIsOpen" },
-        { "command": "whodidthis.copyCommitHash", "when": "editorIsOpen" },
-        { "command": "whodidthis.copyCommitMessage", "when": "editorIsOpen" },
-        { "command": "whodidthis.copyAuthorName", "when": "editorIsOpen" },
-        { "command": "whodidthis.copyAuthorEmail", "when": "editorIsOpen" },
-        { "command": "whodidthis.copyCommitInfo", "when": "editorIsOpen" },
-        { "command": "whodidthis.openCommitOnRemote", "when": "editorIsOpen" }
+        {
+          "command": "whodidthis.showLineDetails",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.viewChanges",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.viewFileHistory",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.whoElseTouchedThis",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.copyCommitHash",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.copyCommitMessage",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.copyAuthorName",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.copyAuthorEmail",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.copyCommitInfo",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.openCommitOnRemote",
+          "when": "editorIsOpen"
+        }
       ],
       "editor/context": [
         {
@@ -137,7 +167,20 @@
         }
       ]
     },
-    "keybindings": [],
+    "keybindings": [
+      {
+        "command": "whodidthis.toggleInlineBlame",
+        "key": "ctrl+k b",
+        "mac": "cmd+k b",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "whodidthis.showLineDetails",
+        "key": "ctrl+k shift+b",
+        "mac": "cmd+k shift+b",
+        "when": "editorTextFocus"
+      }
+    ],
     "configuration": {
       "title": "WhoDidThis",
       "properties": {
@@ -151,8 +194,16 @@
           "type": "string",
           "default": "standard",
           "order": 1,
-          "enum": ["minimal", "standard", "detailed"],
-          "enumItemLabels": ["Minimal", "Standard", "Detailed"],
+          "enum": [
+            "minimal",
+            "standard",
+            "detailed"
+          ],
+          "enumItemLabels": [
+            "Minimal",
+            "Standard",
+            "Detailed"
+          ],
           "markdownEnumDescriptions": [
             "`John Smith · 3 days ago`",
             "`John Smith · 3 days ago · Fix login validation`",
@@ -178,8 +229,14 @@
           "type": "string",
           "default": "relative",
           "order": 4,
-          "enum": ["relative", "absolute"],
-          "enumItemLabels": ["Relative", "Absolute"],
+          "enum": [
+            "relative",
+            "absolute"
+          ],
+          "enumItemLabels": [
+            "Relative",
+            "Absolute"
+          ],
           "enumDescriptions": [
             "Show dates like \"3 days ago\".",
             "Show dates like \"Dec 16, 2026\" in your locale."
@@ -215,7 +272,7 @@
     "typecheck": "tsc --noEmit -p .",
     "compile-tests": "tsc -p .",
     "lint": "eslint src test bench",
-    "test:unit": "npm run compile-tests && mocha --ui bdd \"out/test/unit/**/*.test.js\"",
+    "test:unit": "npm run compile-tests && mocha --config .mocharc.json",
     "test:integration": "npm run build && npm run compile-tests && vscode-test",
     "test": "npm run test:unit && npm run test:integration",
     "bench": "npm run compile-tests && node out/bench/run.js",

@@ -13,6 +13,7 @@ const TYPING_DELAY_MS = 600;
 interface Rendered {
   editor: vscode.TextEditor;
   line: number;
+  text: string;
 }
 
 /** Shows who last changed the line under the primary cursor, at the end of that line. */
@@ -32,7 +33,8 @@ export class InlineAnnotation implements vscode.Disposable {
   private ticket = 0;
   private pending: { uri: string; version: number; controller: AbortController } | undefined;
   private suppressedBy: CoexistenceReason | undefined;
-  private typingUntil = 0;
+  /** The document being typed in, until it has been idle for TYPING_DELAY_MS. */
+  private typing: { document: vscode.TextDocument; until: number } | undefined;
 
   constructor(
     private readonly resolver: LineResolver,
@@ -42,6 +44,7 @@ export class InlineAnnotation implements vscode.Disposable {
     this.disposables.push(
       this.decoration,
       vscode.window.onDidChangeActiveTextEditor((editor) => {
+        this.typing = undefined;
         this.clear();
         if (editor) this.schedule(editor, 0);
       }),
@@ -52,7 +55,7 @@ export class InlineAnnotation implements vscode.Disposable {
         const editor = vscode.window.activeTextEditor;
         if (!editor || e.document !== editor.document || e.contentChanges.length === 0) return;
         // Never show possibly-stale attribution while the user types.
-        this.typingUntil = Date.now() + TYPING_DELAY_MS;
+        this.typing = { document: e.document, until: Date.now() + TYPING_DELAY_MS };
         this.clear();
         this.schedule(editor, TYPING_DELAY_MS);
       }),
@@ -63,6 +66,11 @@ export class InlineAnnotation implements vscode.Disposable {
   /** Whether a line in a document currently shows (or would show) the annotation. */
   isAnnotated(document: vscode.TextDocument, line: number): boolean {
     return !!this.rendered && this.rendered.editor.document === document && this.rendered.line === line;
+  }
+
+  /** The text currently shown, if any (used by tests). */
+  get renderedText(): string | undefined {
+    return this.rendered?.text;
   }
 
   get suppression(): CoexistenceReason | undefined {
@@ -88,7 +96,7 @@ export class InlineAnnotation implements vscode.Disposable {
   private onCursorMoved(editor: vscode.TextEditor): void {
     if (!this.enabled()) return;
     // Typing also moves the cursor; the document-change handler already scheduled a render.
-    if (Date.now() < this.typingUntil) return;
+    if (this.typing && this.typing.document === editor.document && Date.now() < this.typing.until && this.timer) return;
     const line = editor.selection.active.line;
     if (this.rendered?.editor === editor && this.rendered.line === line) return;
     // Cached: render at once, no debounce and no flicker.
@@ -152,13 +160,12 @@ export class InlineAnnotation implements vscode.Disposable {
     const version = document.version;
     try {
       const result = await this.resolver.resolve(document, line, this.signalFor(document));
-      const stillCurrent =
-        ticket === this.ticket &&
-        editor === vscode.window.activeTextEditor &&
-        editor.selection.active.line === line &&
-        document.version === version &&
-        this.enabled();
-      if (!stillCurrent) return;
+      if (ticket !== this.ticket || !this.enabled() || editor !== vscode.window.activeTextEditor) return;
+      if (editor.selection.active.line !== line || document.version !== version) {
+        // The cursor or text moved on while Git was running: try again for the new position.
+        this.schedule(editor, CURSOR_DELAY_MS);
+        return;
+      }
       if (typeof result === 'string') {
         this.clear();
         return;
@@ -196,7 +203,7 @@ export class InlineAnnotation implements vscode.Disposable {
     editor.setDecorations(this.decoration, [
       { range: new vscode.Range(end, end), renderOptions: { after: { contentText: text } } },
     ]);
-    this.rendered = { editor, line: context.line };
+    this.rendered = { editor, line: context.line, text };
   }
 
   clear(): void {

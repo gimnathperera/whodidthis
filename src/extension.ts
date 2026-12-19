@@ -16,9 +16,12 @@ export interface WhoDidThisApi {
   resolver: LineResolver;
   inline: InlineAnnotation;
   ready: Promise<void>;
+  /** Time spent in activate(), in milliseconds. */
+  activationMs: number;
 }
 
 export function activate(context: vscode.ExtensionContext): WhoDidThisApi {
+  const activationStart = performance.now();
   const log = new Logger();
   let settings: Settings = readSettings();
   const getSettings = () => settings;
@@ -88,7 +91,7 @@ export function activate(context: vscode.ExtensionContext): WhoDidThisApi {
     inline.refresh();
   });
 
-  return { service, resolver, inline, ready };
+  return { service, resolver, inline, ready, activationMs: performance.now() - activationStart };
 }
 
 export function deactivate(): void {

@@ -40,7 +40,6 @@ export async function showFileHistory(
   pick.show();
 
   const commits: CommitItem[] = [];
-  let nextPath = repo.relPath;
   let hasMore = false;
   let loading = false;
   const controller = new AbortController();
@@ -74,12 +73,11 @@ export async function showFileHistory(
     loading = true;
     pick.busy = true;
     try {
-      const page = await service.fileHistory(repo.root, repo.relPath, nextPath, commits.length, PAGE_SIZE, controller.signal);
+      const page = await service.fileHistory(repo.root, repo.relPath, commits.length, PAGE_SIZE, controller.signal);
       const firstNew = page.entries.length > 0 ? toItem(page.entries[0] as LogEntry) : undefined;
       if (firstNew) {
         commits.push(firstNew, ...page.entries.slice(1).map(toItem));
       }
-      nextPath = page.nextPath;
       hasMore = page.hasMore;
       refreshItems(firstNew);
     } catch (error) {
