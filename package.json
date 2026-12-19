@@ -1,0 +1,237 @@
+{
+  "name": "whodidthis",
+  "displayName": "WhoDidThis — Git Blame, Simply",
+  "description": "Who changed it? When? Why? Lightweight current-line Git blame, hover details, diffs, file history and selection contributors. Local, private, zero config.",
+  "version": "0.1.0",
+  "publisher": "whodidthis-dev",
+  "author": "Gimnath Perera",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1F2433",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "blame",
+    "git blame",
+    "inline blame",
+    "annotation",
+    "history",
+    "file history",
+    "commit",
+    "author",
+    "who changed"
+  ],
+  "pricing": "Free",
+  "qna": false,
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "WhoDidThis runs Git, which can execute programs configured by a repository. It is disabled until you trust the workspace."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "WhoDidThis needs a local or remote file system with Git."
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "whodidthis.toggleInlineBlame",
+        "title": "Toggle Inline Blame",
+        "category": "WhoDidThis"
+      },
+      {
+        "command": "whodidthis.changeDisplayMode",
+        "title": "Change Inline Display Mode",
+        "category": "WhoDidThis"
+      },
+      {
+        "command": "whodidthis.showLineDetails",
+        "title": "Show Current Line Details",
+        "category": "WhoDidThis",
+        "icon": "$(git-commit)"
+      },
+      {
+        "command": "whodidthis.viewChanges",
+        "title": "View Changes",
+        "category": "WhoDidThis",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "whodidthis.viewFileHistory",
+        "title": "View File History",
+        "category": "WhoDidThis",
+        "icon": "$(history)"
+      },
+      {
+        "command": "whodidthis.whoElseTouchedThis",
+        "title": "Who Else Touched This?",
+        "category": "WhoDidThis"
+      },
+      {
+        "command": "whodidthis.copyCommitHash",
+        "title": "Copy Commit Hash",
+        "category": "WhoDidThis"
+      },
+      {
+        "command": "whodidthis.copyCommitMessage",
+        "title": "Copy Commit Message",
+        "category": "WhoDidThis"
+      },
+      {
+        "command": "whodidthis.copyAuthorName",
+        "title": "Copy Author Name",
+        "category": "WhoDidThis"
+      },
+      {
+        "command": "whodidthis.copyAuthorEmail",
+        "title": "Copy Author Email",
+        "category": "WhoDidThis"
+      },
+      {
+        "command": "whodidthis.copyCommitInfo",
+        "title": "Copy Commit Information",
+        "category": "WhoDidThis"
+      },
+      {
+        "command": "whodidthis.openCommitOnRemote",
+        "title": "Open Commit on Remote",
+        "category": "WhoDidThis",
+        "icon": "$(link-external)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "whodidthis.showLineDetails", "when": "editorIsOpen" },
+        { "command": "whodidthis.viewChanges", "when": "editorIsOpen" },
+        { "command": "whodidthis.viewFileHistory", "when": "editorIsOpen" },
+        { "command": "whodidthis.whoElseTouchedThis", "when": "editorIsOpen" },
+        { "command": "whodidthis.copyCommitHash", "when": "editorIsOpen" },
+        { "command": "whodidthis.copyCommitMessage", "when": "editorIsOpen" },
+        { "command": "whodidthis.copyAuthorName", "when": "editorIsOpen" },
+        { "command": "whodidthis.copyAuthorEmail", "when": "editorIsOpen" },
+        { "command": "whodidthis.copyCommitInfo", "when": "editorIsOpen" },
+        { "command": "whodidthis.openCommitOnRemote", "when": "editorIsOpen" }
+      ],
+      "editor/context": [
+        {
+          "command": "whodidthis.whoElseTouchedThis",
+          "when": "editorHasSelection && resourceScheme == file",
+          "group": "9_cutcopypaste@99"
+        }
+      ]
+    },
+    "keybindings": [],
+    "configuration": {
+      "title": "WhoDidThis",
+      "properties": {
+        "whodidthis.inlineBlame.enabled": {
+          "type": "boolean",
+          "default": true,
+          "order": 0,
+          "markdownDescription": "Show who last changed the current line at the end of that line. Hover details and commands keep working when this is off."
+        },
+        "whodidthis.inlineBlame.displayMode": {
+          "type": "string",
+          "default": "standard",
+          "order": 1,
+          "enum": ["minimal", "standard", "detailed"],
+          "enumItemLabels": ["Minimal", "Standard", "Detailed"],
+          "markdownEnumDescriptions": [
+            "`John Smith · 3 days ago`",
+            "`John Smith · 3 days ago · Fix login validation`",
+            "`John Smith · 3 days ago · a82fc12 · Fix login validation`"
+          ],
+          "description": "How much information the inline annotation shows."
+        },
+        "whodidthis.showYouForMyChanges": {
+          "type": "boolean",
+          "default": true,
+          "order": 2,
+          "markdownDescription": "Show **You** instead of your name for changes made with this repository's configured Git identity (`user.email`)."
+        },
+        "whodidthis.maxMessageLength": {
+          "type": "integer",
+          "default": 50,
+          "minimum": 10,
+          "maximum": 200,
+          "order": 3,
+          "description": "Maximum number of characters of the commit message shown inline. Longer messages are shortened at a word boundary."
+        },
+        "whodidthis.dateFormat": {
+          "type": "string",
+          "default": "relative",
+          "order": 4,
+          "enum": ["relative", "absolute"],
+          "enumItemLabels": ["Relative", "Absolute"],
+          "enumDescriptions": [
+            "Show dates like \"3 days ago\".",
+            "Show dates like \"Dec 16, 2026\" in your locale."
+          ],
+          "description": "How dates are shown inline. The hover card always shows both."
+        },
+        "whodidthis.ignoreWhitespace": {
+          "type": "boolean",
+          "default": false,
+          "order": 5,
+          "description": "Ignore whitespace-only changes when finding who last changed a line."
+        }
+      }
+    },
+    "colors": [
+      {
+        "id": "whodidthis.annotationForeground",
+        "description": "Text color of the WhoDidThis inline annotation.",
+        "defaults": {
+          "dark": "editorCodeLens.foreground",
+          "light": "editorCodeLens.foreground",
+          "highContrast": "editorCodeLens.foreground",
+          "highContrastLight": "editorCodeLens.foreground"
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build:production",
+    "build": "node esbuild.mjs",
+    "build:production": "node esbuild.mjs --production",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "compile-tests": "tsc -p .",
+    "lint": "eslint src test bench",
+    "test:unit": "npm run compile-tests && mocha --ui bdd \"out/test/unit/**/*.test.js\"",
+    "test:integration": "npm run build && npm run compile-tests && vscode-test",
+    "test": "npm run test:unit && npm run test:integration",
+    "bench": "npm run compile-tests && node out/bench/run.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.106.0",
+    "@vscode/test-cli": "^0.0.16",
+    "@vscode/test-electron": "~3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "mocha": "^12.0.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}
