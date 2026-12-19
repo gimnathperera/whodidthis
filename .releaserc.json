@@ -9,7 +9,8 @@
         "preset": "conventionalcommits",
         "releaseRules": [
           { "type": "perf", "release": "patch" },
-          { "type": "revert", "release": "patch" }
+          { "type": "revert", "release": "patch" },
+          { "type": "docs", "scope": "readme", "release": "patch" }
         ]
       }
     ],
@@ -23,6 +24,7 @@
             { "type": "fix", "section": "Bug Fixes" },
             { "type": "perf", "section": "Performance" },
             { "type": "revert", "section": "Reverts" },
+            { "type": "docs", "scope": "readme", "section": "Documentation" },
             { "type": "docs", "effect": "hidden" },
             { "type": "refactor", "effect": "hidden" },
             { "type": "test", "effect": "hidden" },

@@ -6,9 +6,7 @@
 
 WhoDidThis shows who last changed the line you're on, right at the end of that line. Hover it for the full story, open the exact change in VS Code's diff editor, browse a file's history, or see who last touched a block of code. It runs entirely on your machine with zero configuration.
 
-```
-const total = calculateTotal(items);        Gimnath Perera · 3 days ago · Fix discount calculation
-```
+![WhoDidThis: the annotation follows the cursor, the hover card opens, and Line History steps back to an earlier change](media/readme/demo.gif)
 
 - **Zero setup.** Install it and click a line in any Git repository.
 - **Zero clutter.** No sidebar, no dashboards, no popups, no sign-in, no upsell.
@@ -22,12 +20,16 @@ const total = calculateTotal(items);        Gimnath Perera · 3 days ago · Fix 
 ### Current-line blame
 A subtle annotation follows your cursor and shows the author, how long ago, and the commit message. It shows only on the line you're on, never on every line. It uses your theme's colours, hides while you type, and comes back when you pause.
 
+![The annotation at the end of the current line: author, time and commit message](media/readme/inline.png)
+
 ### Hover card
 Hover the annotation to see:
 - the author with the relative and exact date
 - the full commit message and description
 - the short hash
 - one-click actions: **View Changes · Line History · File History · Copy Hash · Open on GitHub · More…**
+
+![The hover card with the author, date, message, hash and actions](media/readme/hover.png)
 
 Commit messages are always shown as plain text. Links, images and formatting inside them never run or load.
 
@@ -37,11 +39,7 @@ Opens VS Code's native diff editor with the previous version on the left and the
 ### Line History
 The last change to a line is often a rename, a typo fix or a reformat. **Line History** steps back through every earlier change to that one line, so you can find who actually wrote the logic and why:
 
-```
-Shout discount names          Bob Smith · 2 days ago · 3f9c2a1      Line 42: const DISCOUNT = 'PREMIUM';
-Add premium discount          Alice Doe · 8 months ago · 81be0d4    Line 40: const discount = 'premium';
-○ This line first appeared in 81be0d4
-```
+![Line History listing four earlier changes to one line, by three people, back to where it first appeared](media/readme/line-history.png)
 
 Each entry shows the author, when it happened, the commit message and what the line looked like at that point. Press Enter to open that change in the diff editor; the list stays open, so you can arrow through the history and press Esc when you're done. It follows the line as other lines are added or removed around it, follows renames, and respects **Ignore Whitespace**. For a line you're still editing, it starts with your uncommitted change and continues from the last commit.
 
@@ -59,12 +57,7 @@ Lines you've changed but not committed, including unsaved edits, staged changes 
 ### Who Else Touched This?
 Select some code, right-click, and choose **Who Else Touched This?** to see who made the most recent change to the selected lines:
 
-```
-Who Else Touched This? — 48 selected lines
-  Gimnath Perera     24 lines · 50%   2 commits · latest 3 days ago
-  John Smith         16 lines · 33%   1 commit · latest 2 weeks ago
-  Jane Doe            8 lines · 17%   1 commit · latest 2 months ago
-```
+![Who Else Touched This? listing three people with their share of the selected lines](media/readme/who-else.png)
 
 Moving through the list highlights each person's lines. Pick a person to see their changes in the selection, then pick a change to open it.
 
@@ -160,12 +153,20 @@ See [PRIVACY.md](PRIVACY.md).
 
 ## Performance
 - `activate()` takes about 1 ms and runs no Git commands.
-- Each file is blamed once per version. After that, cursor movement is a lookup in memory: about 0.3 µs, with no Git process.
+- Each file is blamed once per version. After that, moving the cursor is a lookup in memory, with no Git process.
 - Requests are debounced, duplicate requests are merged, and work for files you've left is cancelled.
-- Caches are bounded (30 files), so memory stays small.
-- Files over 5 MB are skipped.
+- Caches are bounded (30 files), so memory stays small. Files over 5 MB are skipped.
 
-See [BENCHMARKS.md](BENCHMARKS.md) for measured numbers and the test machine.
+| Measurement | Result |
+|---|---|
+| Activation | about 1 ms |
+| Line lookup after the first blame of a file | about 0.3 µs |
+| First blame of a typical file (200 lines) | 11–15 ms |
+| First blame of a 20,000-line file changed by 2,000 commits (worst case) | about 1.6 s, once per file version |
+| One Line History step in that file | about 0.27 s |
+| Git processes during 200 cursor moves on blamed lines | 0 |
+
+Measured on an Apple M2 (16 GB, Git 2.47) in December 2026, with synthetic repositories. Real repositories vary. Run `npm run bench` to measure on your machine.
 
 ## Troubleshooting
 
