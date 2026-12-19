@@ -4,10 +4,6 @@ All notable changes to WhoDidThis are documented here. This project follows [Sem
 
 ## [0.2.0](https://github.com/gimnathperera/whodidthis/compare/v0.1.0...v0.2.0) (2026-12-19)
 
-* add CI and automated releases ([#1](https://github.com/gimnathperera/whodidthis/issues/1)) ([8630986](https://github.com/gimnathperera/whodidthis/commit/86309863b7b54ff979460caf756f0a8d2c3175d8))
-* make integration tests independent of CI timing ([#2](https://github.com/gimnathperera/whodidthis/issues/2)) ([8e6de47](https://github.com/gimnathperera/whodidthis/commit/8e6de47b48c161ad6eb0faba3bcc94b648c5e2ea))
-* mark Trusted Publishing as set up ([#3](https://github.com/gimnathperera/whodidthis/issues/3)) ([1d094de](https://github.com/gimnathperera/whodidthis/commit/1d094deb0a4cbabef1ce5e435f7ff56227a8cd81))
-
 ### Features
 
 * add Line History to step back through a line's earlier changes ([#4](https://github.com/gimnathperera/whodidthis/issues/4)) ([55e4171](https://github.com/gimnathperera/whodidthis/commit/55e41718d9340006f91ee4ab095a0c7e87322678))
