@@ -118,6 +118,9 @@ describe('WhoDidThis in VS Code', function () {
 
     const extension = vscode.extensions.getExtension<WhoDidThisApi>(EXTENSION_ID);
     assert.ok(extension, 'extension is installed');
+    // Reopening a closed file would otherwise restore its old cursor position after
+    // the test has moved the cursor, making cursor-dependent tests timing-sensitive.
+    await vscode.workspace.getConfiguration('workbench.editor').update('restoreViewState', false, vscode.ConfigurationTarget.Global);
     api = await extension.activate();
     await api.ready;
   });
@@ -151,9 +154,11 @@ describe('WhoDidThis in VS Code', function () {
 
   it('shows nothing on empty lines', async () => {
     const editor = await open(file, 1);
-    await waitFor(() => api.inline.renderedText, 'annotation');
+    await waitFor(() => (api.inline.isAnnotated(editor.document, 1) ? true : undefined), 'annotation on line 2');
     moveTo(editor, 2);
+    await waitFor(() => (api.inline.renderedText === undefined ? true : undefined), 'annotation hidden on the empty line');
     await sleep(300);
+    assert.equal(editor.selection.active.line, 2, 'cursor stayed on the empty line');
     assert.equal(api.inline.renderedText, undefined);
   });
 
