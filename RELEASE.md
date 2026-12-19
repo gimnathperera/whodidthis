@@ -4,7 +4,7 @@ Nothing in this repository publishes automatically. Each step below is run by a 
 
 ## 1. Before the first release
 - [ ] Create a Marketplace publisher at <https://marketplace.visualstudio.com/manage> and replace the placeholder `"publisher": "whodidthis-dev"` in `package.json`. The extension ID becomes `<publisher>.whodidthis`. Also update `EXTENSION_ID` in `test/integration/extension.test.ts`.
-- [ ] Add `"repository"`, `"bugs"` and `"homepage"` fields to `package.json` once the source is hosted. Then turn the plain-text file mentions in `README.md` (PRIVACY, BENCHMARKS, CONTRIBUTING, LICENSE) back into links.
+- [x] `"repository"`, `"bugs"` and `"homepage"` point to https://github.com/gimnathperera/whodidthis. The repository must be **public** before publishing, or README links and images on the Marketplace page will be broken.
 - [ ] Record the demo GIF (storyboard below), add it to the README via an https URL, and add screenshots of the hover card in a dark and a light theme.
 - [ ] Optional: also publish to Open VSX for VSCodium, Cursor and other editors (`npx ovsx publish`).
 
@@ -15,7 +15,7 @@ Nothing in this repository publishes automatically. Each step below is run by a 
 - [ ] `npm run test:integration`
 - [ ] `npm run bench`, and update `BENCHMARKS.md` if the numbers changed noticeably
 - [ ] Update the version in `package.json` and the date and notes in `CHANGELOG.md`
-- [ ] `npx vsce package --allow-missing-repository` (drop the flag once `repository` is set)
+- [ ] `npm run package`
 - [ ] Check the package contents: `npx vsce ls`. It should contain only `dist/extension.js`, `media/icon.png`, `package.json`, `README.md`, `CHANGELOG.md`, `LICENSE` and `PRIVACY.md`.
 - [ ] Install the VSIX into a clean profile and run the manual checks below:
   ```bash

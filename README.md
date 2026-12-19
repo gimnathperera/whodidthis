@@ -139,7 +139,7 @@ WhoDidThis runs `git` locally and reads only what Git already has. It:
 - sends nothing anywhere
 - opens a browser only when you click an **Open on …** action
 
-The full privacy statement is in `PRIVACY.md`, included in the extension package.
+See [PRIVACY.md](PRIVACY.md).
 
 ## Performance
 - `activate()` takes about 1 ms and runs no Git commands.
@@ -148,7 +148,7 @@ The full privacy statement is in `PRIVACY.md`, included in the extension package
 - Caches are bounded (30 files), so memory stays small.
 - Files over 5 MB are skipped.
 
-Measured numbers and the test machine are listed in `BENCHMARKS.md` in the source repository.
+See [BENCHMARKS.md](BENCHMARKS.md) for measured numbers and the test machine.
 
 ## Troubleshooting
 
@@ -172,7 +172,7 @@ Measured numbers and the test machine are listed in `BENCHMARKS.md` in the sourc
 - **Workspaces:** Restricted Mode and virtual workspaces (for example github.dev) are not supported.
 
 ## Feedback
-Found a problem or have an idea? Please open an issue. Development setup is described in `CONTRIBUTING.md` in the source repository.
+Found a problem or have an idea? Please [open an issue](https://github.com/gimnathperera/whodidthis/issues). See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup.
 
 ## License
-MIT, see `LICENSE`.
+[MIT](LICENSE)

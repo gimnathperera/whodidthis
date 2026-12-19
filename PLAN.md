@@ -5,7 +5,7 @@
 
 ## Context
 
-The project folder `/Users/gimnath/Developer/Dev_Space/Experiments/whodidthis` is empty. The goal is a small, polished, privacy-first VS Code extension that answers "who changed this line, when, and why" without the bloat of GitLens. This document covers the research, product requirements, UX, architecture, tasks, risks and effort. No code has been written yet.
+The project folder was empty. The goal is a small, polished, privacy-first VS Code extension that answers "who changed this line, when, and why" without the bloat of GitLens. This document covers the research, product requirements, UX, architecture, tasks, risks and effort. No code has been written yet.
 
 Environment checked on 2026-12-19: macOS (Darwin 27, arm64), VS Code 1.151.0, Git 2.47.1, Node 24.3.0, npm 11.4.2.
 
@@ -327,11 +327,11 @@ The tests run against the locally installed VS Code (`useInstallation`). If that
 - **Any HEAD change clears all blame caches**, instead of matching repository roots. Paths from the Git extension and `rev-parse` can differ (symlinks, drive-letter case), and HEAD changes are rare.
 - **Who Else Touched This? uses the native Back button** in its second step.
 - **Refs and hashes are validated** before reaching Git (hardening for crafted `whodidthis:` URIs).
-- **README links to PRIVACY, BENCHMARKS, CONTRIBUTING and LICENSE are plain text** until a repository URL exists (`vsce` requirement).
+- **Hosted at https://github.com/gimnathperera/whodidthis** (private); README links restored.
 
 ### Outstanding (manual, not done)
 - [ ] Visual check in the 4 built-in theme types and 2 third-party themes. No screenshots were taken: that would need macOS Screen Recording permission.
 - [ ] Hovering the annotation with a real mouse. The hover provider is tested with `vscode.executeHoverProvider` at the end of the line.
 - [ ] Screen-reader pass; Windows, Linux and non-US keyboard layouts; Remote-SSH, WSL and containers; a real large monorepo.
-- [ ] Replace the placeholder publisher, add a repository URL, record the demo GIF, then publish (see `RELEASE.md`). Not authorised yet.
+- [ ] Replace the placeholder publisher, make the repository public, record the demo GIF, then publish (see `RELEASE.md`). Not authorised yet.
 - [ ] Dev-only `npm audit` reports moderate advisories in `glob`/`minimatch` pulled in by `@vscode/test-cli` and `@vscode/vsce`. They are not shipped in the VSIX, and no fix is available upstream yet.
