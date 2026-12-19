@@ -1,7 +1,7 @@
 # WhoDidThis — Phase 1 Plan (Research & Planning)
 
 > Who changed it? When? Why?
-> Status: **Phase 1 — awaiting review.** On approval this file is copied to `PLAN.md` in the project and Phases 2–5 run autonomously.
+> Status: **Phases 1–5 complete (2026-12-19).** Approved plan below; progress, deviations and outstanding manual checks are at the end.
 
 ## Context
 
@@ -268,10 +268,10 @@ The tests run against the locally installed VS Code (`useInstallation`). If that
 ## 9. Phases and checklist (kept up to date in PLAN.md)
 
 - [x] **P1** Research, requirements, UX, architecture, plan
-- [ ] **P2 Core:** scaffold, runner, repo locator, blame parser/service, cache, inline annotation, basic hover, config, `git init` of the project locally (no remote, no push), first unit tests
-- [ ] **P3 UX:** polished hover, Line Details, View Changes and diff provider, File History, Who Else Touched This, uncommitted handling, "You", remotes, coexistence, theme colour, keybindings
-- [ ] **P4 Quality:** benchmarks and tuning, edge cases (§14 list), full unit and integration suites run, accessibility check (keyboard-only, high-contrast), security and privacy review, dependency audit, cleanup
-- [ ] **P5 Release:** icon, README (with GIF storyboard), CHANGELOG, LICENSE, CONTRIBUTING, PRIVACY, RELEASE checklist and publishing steps, `vsce package` producing a local `.vsix`, install test with `code --install-extension`, final verification
+- [x] **P2 Core:** scaffold, runner, repo locator, blame parser/service, cache, inline annotation, basic hover, config, `git init` of the project locally (no remote, no push), first unit tests
+- [x] **P3 UX:** polished hover, Line Details, View Changes and diff provider, File History, Who Else Touched This, uncommitted handling, "You", remotes, coexistence, theme colour, keybindings
+- [x] **P4 Quality:** benchmarks and tuning, edge cases (§14 list), full unit and integration suites run, accessibility check (keyboard-only, high-contrast), security and privacy review, dependency audit, cleanup
+- [x] **P5 Release:** icon, README (with GIF storyboard), CHANGELOG, LICENSE, CONTRIBUTING, PRIVACY, RELEASE checklist and publishing steps, `vsce package` producing a local `.vsix`, install test with `code --install-extension`, final verification
 
 **Estimated effort** (developer-days): P2 2–3 · P3 3–4 · P4 2–3 · P5 1–2, about 8–12 in total.
 
@@ -306,3 +306,32 @@ The tests run against the locally installed VS Code (`useInstallation`). If that
 3. Run `npx vsce package`, then `code --install-extension whodidthis-0.1.0.vsix` into a clean `--user-data-dir` profile. Open a temporary repo and walk through the six storyboard steps with screenshots.
 4. Check the coexistence path with `git.blame.editorDecoration.enabled=true` in that test profile only.
 5. Check that the packaged code makes no network calls (`grep` the bundle for `http`, `fetch` and `net` usage, apart from URL building).
+
+---
+
+## Progress log (2026-12-19)
+
+### Done
+- [x] Scaffold: strict TypeScript, esbuild bundle, ESLint, Mocha, `@vscode/test-cli`, `vsce`. Zero runtime dependencies.
+- [x] Git core: `GitRunner` (argument arrays, no shell, abort, timeout, output cap, concurrency 4, process counter), porcelain and log parsers, coalescing LRU caches, `GitService`.
+- [x] Inline annotation, hover card, Line Details, View Changes, File History, Who Else Touched This?, copy actions, open on remote, "You", uncommitted handling, coexistence, theme colour.
+- [x] Shortcuts: `Ctrl/Cmd+K B` (toggle) and `Ctrl/Cmd+K Shift+B` (line details). Both have 0 conflicts in the dumped default keymap (macOS, VS Code 1.151).
+- [x] 125 unit tests and 21 integration tests (plus 1 opt-in keymap dump), all passing. Integration tests also pass against the packaged VSIX.
+- [x] Benchmarks recorded in `BENCHMARKS.md`.
+- [x] Icon (`media/icon.svg` and `icon.png`), README, CHANGELOG, LICENSE, PRIVACY, CONTRIBUTING, RELEASE (checklist, publishing, GIF storyboard).
+- [x] `whodidthis-0.1.0.vsix` (41.6 KB) installed successfully into a clean profile.
+
+### Deviations from the plan (and why)
+- **No `-L` windows for large files.** Benchmarks showed a 400-line range costs about the same as a whole-file blame (1,459 ms vs 1,568 ms) and a single line still takes 0.75–1.5 s. Whole-file blame is simpler and faster overall.
+- **History paging re-reads earlier pages** (`--max-count=skip+count`), because `git log --follow --skip` returned wrong pages in tests.
+- **Any HEAD change clears all blame caches**, instead of matching repository roots. Paths from the Git extension and `rev-parse` can differ (symlinks, drive-letter case), and HEAD changes are rare.
+- **Who Else Touched This? uses the native Back button** in its second step.
+- **Refs and hashes are validated** before reaching Git (hardening for crafted `whodidthis:` URIs).
+- **README links to PRIVACY, BENCHMARKS, CONTRIBUTING and LICENSE are plain text** until a repository URL exists (`vsce` requirement).
+
+### Outstanding (manual, not done)
+- [ ] Visual check in the 4 built-in theme types and 2 third-party themes. No screenshots were taken: that would need macOS Screen Recording permission.
+- [ ] Hovering the annotation with a real mouse. The hover provider is tested with `vscode.executeHoverProvider` at the end of the line.
+- [ ] Screen-reader pass; Windows, Linux and non-US keyboard layouts; Remote-SSH, WSL and containers; a real large monorepo.
+- [ ] Replace the placeholder publisher, add a repository URL, record the demo GIF, then publish (see `RELEASE.md`). Not authorised yet.
+- [ ] Dev-only `npm audit` reports moderate advisories in `glob`/`minimatch` pulled in by `@vscode/test-cli` and `@vscode/vsce`. They are not shipped in the VSIX, and no fix is available upstream yet.

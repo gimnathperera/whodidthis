@@ -11,6 +11,8 @@ const workspace = temp('whodidthis-test-ws-');
 export default defineConfig({
   files: 'out/test/integration/**/*.test.js',
   workspaceFolder: workspace,
+  // Set WHODIDTHIS_TEST_EXTENSION_PATH to an unpacked VSIX to test the packaged artifact.
+  ...(process.env.WHODIDTHIS_TEST_EXTENSION_PATH ? { extensionDevelopmentPath: process.env.WHODIDTHIS_TEST_EXTENSION_PATH } : {}),
   // Set WHODIDTHIS_TEST_VSCODE to a VS Code executable to test against an existing
   // installation instead of downloading a test build into .vscode-test/.
   ...(process.env.WHODIDTHIS_TEST_VSCODE ? { useInstallation: { fromPath: process.env.WHODIDTHIS_TEST_VSCODE } } : {}),

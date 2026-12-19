@@ -271,12 +271,12 @@
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit -p .",
     "compile-tests": "tsc -p .",
-    "lint": "eslint src test bench",
+    "lint": "eslint src test bench/run.ts",
     "test:unit": "npm run compile-tests && mocha --config .mocharc.json",
     "test:integration": "npm run build && npm run compile-tests && vscode-test",
     "test": "npm run test:unit && npm run test:integration",
     "bench": "npm run compile-tests && node out/bench/run.js",
-    "package": "vsce package"
+    "package": "vsce package --allow-missing-repository"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",

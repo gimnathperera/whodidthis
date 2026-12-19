@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- WhoDidThis: a magnifying glass inspecting a single commit. -->
+  <rect width="256" height="256" rx="56" fill="#1F2433"/>
+  <!-- Handle -->
+  <line x1="158" y1="158" x2="206" y2="206" stroke="#F2B544" stroke-width="28" stroke-linecap="round"/>
+  <!-- Lens -->
+  <circle cx="110" cy="110" r="66" fill="#283048" stroke="#F2B544" stroke-width="18"/>
+  <!-- Commit glyph -->
+  <line x1="62" y1="110" x2="158" y2="110" stroke="#F5F1E8" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="110" cy="110" r="21" fill="#283048" stroke="#F5F1E8" stroke-width="12"/>
+</svg>
