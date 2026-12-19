@@ -44,13 +44,19 @@ export class RevisionContentProvider implements vscode.TextDocumentContentProvid
   }
 }
 
+export interface DiffOptions {
+  /** Keep focus where it is (for example in a Quick Pick that stays open). */
+  preserveFocus?: boolean;
+}
+
 async function openDiff(
   left: vscode.Uri,
   right: vscode.Uri,
   title: string,
   line: number | undefined,
+  diffOptions: DiffOptions = {},
 ): Promise<void> {
-  const options: vscode.TextDocumentShowOptions = { preview: true };
+  const options: vscode.TextDocumentShowOptions = { preview: true, preserveFocus: diffOptions.preserveFocus ?? false };
   if (line !== undefined && line >= 0) {
     options.selection = new vscode.Range(line, 0, line, 0);
   }
@@ -58,19 +64,19 @@ async function openDiff(
 }
 
 /** Opens the change that last touched a line, positioned on that line. */
-export async function viewLineChanges(service: GitService, context: LineContext): Promise<void> {
+export async function viewLineChanges(service: GitService, context: LineContext, options: DiffOptions = {}): Promise<void> {
   const { repo, blame, document, line } = context;
   const name = path.posix.basename(repo.relPath);
 
   if (blame.commit.uncommitted) {
     const head = await service.readHead(repo.root);
     const left = head ? revisionUri(repo.root, 'HEAD', repo.relPath) : revisionUri(repo.root, '', repo.relPath);
-    await openDiff(left, document.uri, `${name} (HEAD ↔ Working Tree)`, line);
+    await openDiff(left, document.uri, `${name} (HEAD ↔ Working Tree)`, line, options);
     return;
   }
 
   const { commit } = blame;
-  await viewCommitFile(repo.root, commit.sha, blame.line.filename || repo.relPath, commit.previous, blame.line.origLine);
+  await viewCommitFile(repo.root, commit.sha, blame.line.filename || repo.relPath, commit.previous, blame.line.origLine, options);
 }
 
 /** Opens the change a history entry made to the file. */
@@ -97,10 +103,11 @@ export async function viewCommitFile(
   filename: string,
   previous: { sha: string; filename: string } | undefined,
   origLine: number | undefined,
+  options: DiffOptions = {},
 ): Promise<void> {
   const left = previous ? revisionUri(root, previous.sha, previous.filename) : revisionUri(root, `${sha}^`, filename);
   const right = revisionUri(root, sha, filename);
   const name = path.posix.basename(filename);
   const title = previous ? `${name} (${shortSha(sha)}^ ↔ ${shortSha(sha)})` : `${name} (added in ${shortSha(sha)})`;
-  await openDiff(left, right, title, origLine !== undefined ? origLine - 1 : undefined);
+  await openDiff(left, right, title, origLine !== undefined ? origLine - 1 : undefined, options);
 }

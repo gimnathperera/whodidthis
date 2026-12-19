@@ -6,6 +6,7 @@ import type { CommitDetails } from './git/logParser';
 import { DisplayMode, capitalize, formatLongDateTime, formatRelative, noIcons, shortSha } from './ui/format';
 import { viewLineChanges } from './ui/diff';
 import { showFileHistory } from './ui/fileHistory';
+import { showLineHistory } from './ui/lineHistory';
 import { showContributors } from './ui/contributors';
 import type { LineArg } from './ui/hoverProvider';
 import type { InlineAnnotation } from './ui/inlineAnnotation';
@@ -136,6 +137,10 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
     await showFileHistory(service, context.repo, resolver.identity(context.repo.root), settings());
   }
 
+  async function lineHistory(context: LineContext): Promise<void> {
+    await showLineHistory(service, context, resolver.identity(context.repo.root), settings());
+  }
+
   async function lineDetails(arg?: unknown): Promise<void> {
     const context = await target(arg);
     if (!context) return;
@@ -151,6 +156,7 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
     if (commit.uncommitted) {
       items.push(
         { label: '$(diff) Compare with HEAD', detail: 'See how this line differs from the last commit', run: () => viewLineChanges(service, context) },
+        { label: '$(versions) Line History', detail: 'Step back through earlier changes to this line', run: () => lineHistory(context) },
         { label: '$(history) View File History', run: () => fileHistory(context) },
       );
     } else {
@@ -164,6 +170,7 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
         },
         { label: '', kind: vscode.QuickPickItemKind.Separator },
         { label: '$(diff) View Changes', description: 'Compare with the previous version', run: () => viewLineChanges(service, context) },
+        { label: '$(versions) Line History', description: 'Step back through earlier changes to this line', run: () => lineHistory(context) },
         { label: '$(history) View File History', run: () => fileHistory(context) },
       );
       if (remote && commitUrl(remote.remote, commit.sha)) {
@@ -224,6 +231,10 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
     register('whodidthis.viewChanges', async (arg) => {
       const context = await target(arg);
       if (context) await viewLineChanges(service, context);
+    }),
+    register('whodidthis.viewLineHistory', async (arg) => {
+      const context = await target(arg);
+      if (context) await lineHistory(context);
     }),
     register('whodidthis.viewFileHistory', async (arg) => {
       if (isLineArg(arg)) {

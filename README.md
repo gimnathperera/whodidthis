@@ -27,12 +27,25 @@ Hover the annotation to see:
 - the author with the relative and exact date
 - the full commit message and description
 - the short hash
-- one-click actions: **View Changes · File History · Copy Hash · Open on GitHub · More…**
+- one-click actions: **View Changes · Line History · File History · Copy Hash · Open on GitHub · More…**
 
 Commit messages are always shown as plain text. Links, images and formatting inside them never run or load.
 
 ### View Changes
 Opens VS Code's native diff editor with the previous version on the left and the commit's version on the right, positioned on your line. It handles first commits, renamed files, merge commits and shallow clones. It never checks out anything or touches your working files.
+
+### Line History
+The last change to a line is often a rename, a typo fix or a reformat. **Line History** steps back through every earlier change to that one line, so you can find who actually wrote the logic and why:
+
+```
+Shout discount names          Bob Smith · 2 days ago · 3f9c2a1      Line 42: const DISCOUNT = 'PREMIUM';
+Add premium discount          Alice Doe · 8 months ago · 81be0d4    Line 40: const discount = 'premium';
+○ This line first appeared in 81be0d4
+```
+
+Each entry shows the author, when it happened, the commit message and what the line looked like at that point. Press Enter to open that change in the diff editor; the list stays open, so you can arrow through the history and press Esc when you're done. It follows the line as other lines are added or removed around it, follows renames, and respects **Ignore Whitespace**. For a line you're still editing, it starts with your uncommitted change and continues from the last commit.
+
+Open it with **Line History** in the hover or in Line Details, or run **WhoDidThis: Line History**.
 
 ### File History
 A searchable Quick Pick of the file's commits, newest first. Search by message, author or hash, press Enter to open the change, and load more on demand. It follows the file across renames.
@@ -70,6 +83,7 @@ When the repository has a recognised remote, the hover card and Line Details off
 | More details | Hover the end of the line, or run **WhoDidThis: Show Current Line Details** (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>K</kbd> <kbd>Shift</kbd>+<kbd>B</kbd>) |
 | Turn the inline text on/off | **WhoDidThis: Toggle Inline Blame** (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>K</kbd> <kbd>B</kbd>) |
 | See the change | **View Changes** in the hover, or **WhoDidThis: View Changes** |
+| Earlier changes to this line | **Line History** in the hover, or **WhoDidThis: Line History** |
 | File history | **File History** in the hover, or **WhoDidThis: View File History** |
 | Who touched a block | Select lines → right-click → **Who Else Touched This?** |
 
@@ -80,6 +94,7 @@ All commands are in the Command Palette under **WhoDidThis**:
 - Change Inline Display Mode
 - Show Current Line Details
 - View Changes
+- Line History
 - View File History
 - Who Else Touched This?
 - Copy Commit Hash
@@ -170,6 +185,7 @@ See [BENCHMARKS.md](BENCHMARKS.md) for measured numbers and the test machine.
 - **Remotes:** only github.com, gitlab.com, bitbucket.org and Azure DevOps are recognised. Self-hosted GitHub Enterprise and GitLab instances are not yet supported. Opening a commit that was never pushed shows the provider's "not found" page.
 - **Large files:** very large files with long histories can take a second or two to blame the first time; after that every line is instant. Files over 5 MB are skipped.
 - **Encodings:** View Changes shows file contents as UTF-8.
+- **Line History** follows a line by its position in each change. A line that was moved to a different place in the file (cut and paste) shows as first appearing where it was pasted. For a file with unsaved edits, earlier positions are based on the saved file.
 - **Untracked files** count as uncommitted changes. Files ignored by `.gitignore` show nothing.
 - **Workspaces:** Restricted Mode and virtual workspaces (for example github.dev) are not supported.
 

@@ -202,6 +202,7 @@ describe('WhoDidThis in VS Code', function () {
       .find((v) => v.includes('whodidthis.'));
     assert.ok(ours, 'hover provided');
     assert.ok(ours.includes('Carol Jones'));
+    assert.ok(ours.includes('whodidthis.viewLineHistory'), 'Line History link');
     assert.ok(!ours.includes('](command:workbench'), 'commit message link is escaped');
     assert.ok(ours.includes('\\$\\(alert\\)') || ours.includes('\\$(alert'), 'theme icon in message is escaped');
     assert.ok(ours.includes('command:whodidthis.viewChanges'));
@@ -275,6 +276,23 @@ describe('WhoDidThis in VS Code', function () {
     assert.equal((await vscode.workspace.openTextDocument(tab.original)).lineAt(0).text, 'const a = 1;');
     await vscode.window.showTextDocument(editor.document);
     await vscode.commands.executeCommand('workbench.action.files.revert');
+  });
+
+  it('opens Line History and shows the selected change', async () => {
+    const editor = await open(file, 3);
+    await waitFor(() => (api.inline.isAnnotated(editor.document, 3) ? true : undefined), 'annotation on the opened line');
+    void vscode.commands.executeCommand('whodidthis.viewLineHistory');
+    try {
+      // The first entry is Carol's change to this line.
+      const tab = await acceptUntilDiff('line history diff');
+      assert.equal(tab.modified.scheme, 'whodidthis');
+      assert.equal((JSON.parse(tab.modified.query) as { ref: string }).ref, shas.carol);
+      const right = await vscode.workspace.openTextDocument(tab.modified);
+      assert.equal(right.lineAt(3).text, 'const c = 30;');
+    } finally {
+      // Line History stays open while diffs are shown.
+      await vscode.commands.executeCommand('workbench.action.closeQuickOpen');
+    }
   });
 
   it('opens file history and the selected commit', async () => {

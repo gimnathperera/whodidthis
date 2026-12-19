@@ -82,6 +82,12 @@
         "icon": "$(diff)"
       },
       {
+        "command": "whodidthis.viewLineHistory",
+        "title": "Line History",
+        "category": "WhoDidThis",
+        "icon": "$(versions)"
+      },
+      {
         "command": "whodidthis.viewFileHistory",
         "title": "View File History",
         "category": "WhoDidThis",
@@ -132,6 +138,10 @@
         },
         {
           "command": "whodidthis.viewChanges",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "whodidthis.viewLineHistory",
           "when": "editorIsOpen"
         },
         {

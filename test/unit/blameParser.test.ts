@@ -104,6 +104,23 @@ describe('parseBlamePorcelain', () => {
   });
 });
 
+describe('parseBlamePorcelain with text', () => {
+  it('does not keep line text by default', () => {
+    assert.equal(parseBlamePorcelain(SAMPLE).lines[0]?.text, undefined);
+  });
+
+  it('keeps each line\'s text, including tabs, Unicode and CRLF endings', () => {
+    const output = [`${A} 7 3 1`, 'author A', 'summary s', 'filename f.txt', '\t\tconst ü = "x";\r', ''].join('\n');
+    const result = parseBlamePorcelain(output, { withText: true });
+    assert.equal(result.lines[2]?.text, '\tconst ü = "x";');
+    assert.equal(result.lines[2]?.origLine, 7);
+    assert.deepEqual(
+      parseBlamePorcelain(SAMPLE, { withText: true }).lines.map((l) => l?.text),
+      ['a', 'b', 'c', 'x'],
+    );
+  });
+});
+
 describe('unquoteGitPath', () => {
   it('returns unquoted values unchanged', () => {
     assert.equal(unquoteGitPath('src/a b.ts'), 'src/a b.ts');
