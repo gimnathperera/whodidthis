@@ -16,6 +16,8 @@ export default defineConfig({
   // Set WHODIDTHIS_TEST_VSCODE to a VS Code executable to test against an existing
   // installation instead of downloading a test build into .vscode-test/.
   ...(process.env.WHODIDTHIS_TEST_VSCODE ? { useInstallation: { fromPath: process.env.WHODIDTHIS_TEST_VSCODE } } : {}),
+  // Set WHODIDTHIS_TEST_VSCODE_VERSION (e.g. 1.106.0) to test a specific downloaded build; defaults to stable.
+  ...(process.env.WHODIDTHIS_TEST_VSCODE_VERSION ? { version: process.env.WHODIDTHIS_TEST_VSCODE_VERSION } : {}),
   env: { WHODIDTHIS_TEST_WORKSPACE: workspace },
   launchArgs: [
     '--user-data-dir', userDataDir,

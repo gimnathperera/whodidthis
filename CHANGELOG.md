@@ -1,8 +1,8 @@
 # Changelog
 
-All notable changes to WhoDidThis are documented here. This project follows [Semantic Versioning](https://semver.org/).
+All notable changes to WhoDidThis are documented here. This project follows [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/). Releases are generated automatically from merged pull requests.
 
-## [0.1.0] — 2026-12-19
+## [0.1.0](https://github.com/gimnathperera/whodidthis/releases/tag/v0.1.0) (2026-12-19)
 
 First release.
 

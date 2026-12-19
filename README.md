@@ -1,5 +1,7 @@
 # WhoDidThis
 
+[![Marketplace](https://img.shields.io/visual-studio-marketplace/v/gimnathperera.whodidthis?label=VS%20Code%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=gimnathperera.whodidthis) [![CI](https://github.com/gimnathperera/whodidthis/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/gimnathperera/whodidthis/actions/workflows/release.yml)
+
 **Who changed it? When? Why?**
 
 WhoDidThis shows who last changed the line you're on, right at the end of that line. Hover it for the full story, open the exact change in VS Code's diff editor, browse a file's history, or see who last touched a block of code. It runs entirely on your machine with zero configuration.
