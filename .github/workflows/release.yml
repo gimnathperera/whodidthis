@@ -1,0 +1,114 @@
+name: Release
+
+# Every push to main (a squash-merged PR) runs CI again, then semantic-release:
+#   fix: / perf:  -> patch     feat: -> minor     feat!: / BREAKING CHANGE -> major
+#   docs:, chore:, ci:, test:, refactor:, build: -> no release
+# A release bumps package.json, updates CHANGELOG.md, commits and tags vX.Y.Z,
+# creates a GitHub Release with the .vsix, and publishes to the VS Code Marketplace
+# using Trusted Publishing (OIDC). No Marketplace token is stored anywhere.
+#
+# Recovery: if the Marketplace publish failed after the tag was created, run this
+# workflow manually with "tag" set (e.g. v0.2.0) to publish that release again.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Re-publish an existing release tag (e.g. v0.2.0) to the Marketplace. Leave empty for a normal release run.
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    if: github.event_name == 'push' || inputs.tag == ''
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    name: semantic-release
+    needs: ci
+    if: github.event_name == 'push' || inputs.tag == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write        # GitHub Release and assets
+      issues: write          # comment on released issues
+      pull-requests: write   # comment on released PRs
+      id-token: write        # Marketplace Trusted Publishing (vsce publish --oidc)
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          # Deploy key that may bypass the main branch ruleset, so the
+          # "chore(release)" commit and tag can be pushed.
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+      - uses: actions/setup-node@v7
+        with:
+          # semantic-release 26 requires Node 26.13 or later.
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_AUTHOR_NAME: whodidthis-release[bot]
+          GIT_AUTHOR_EMAIL: whodidthis-release@users.noreply.github.com
+          GIT_COMMITTER_NAME: whodidthis-release[bot]
+          GIT_COMMITTER_EMAIL: whodidthis-release@users.noreply.github.com
+        run: >-
+          npx --yes
+          -p semantic-release@26
+          -p @semantic-release/changelog@8
+          -p @semantic-release/git@12
+          -p @semantic-release/exec@8
+          -p conventional-changelog-conventionalcommits@10
+          semantic-release
+
+  republish:
+    name: Re-publish ${{ inputs.tag }}
+    if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Validate tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v1.2.3."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Get the release VSIX
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p release
+          if gh release download "$TAG" --pattern '*.vsix' --dir release; then
+            echo "Using the VSIX attached to the $TAG GitHub Release."
+          else
+            echo "No VSIX on the $TAG release; building one from the tag."
+            npx vsce package --out "release/whodidthis-${TAG#v}.vsix"
+          fi
+          ls -l release
+      - name: Publish to the VS Code Marketplace
+        run: npx vsce publish --oidc --packagePath release/*.vsix

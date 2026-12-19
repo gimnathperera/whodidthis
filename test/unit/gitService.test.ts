@@ -1,4 +1,5 @@
 import * as assert from 'node:assert/strict';
+import * as path from 'node:path';
 import { GitRunner } from '../../src/git/gitRunner';
 import { GitService, lineBlame } from '../../src/git/gitService';
 import { ALICE, BOB, CAROL, TempRepo } from '../helpers/tempRepo';
@@ -231,7 +232,7 @@ describe('GitService (real repositories)', function () {
   it('works in a git worktree', async () => {
     repo.write('a.ts', 'x\n');
     repo.commit('Add');
-    const wt = repo.path('../' + repo.root.split('/').pop() + '-wt');
+    const wt = repo.path('../' + path.basename(repo.root) + '-wt');
     repo.git('worktree', 'add', '-q', wt, '-b', 'wt-branch');
     try {
       const info = await service.locate(`${wt}/a.ts`);

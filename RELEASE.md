@@ -1,35 +1,49 @@
 # Releasing WhoDidThis
 
-Nothing in this repository publishes automatically. Each step below is run by a maintainer.
+Releases are automated with GitHub Actions and [semantic-release](https://semantic-release.gitbook.io/). Merging a pull request to `main` is the release. Nobody edits the version or `CHANGELOG.md` by hand.
 
-## 1. Before the first release
-- [x] Publisher: `gimnathperera` (<https://marketplace.visualstudio.com/manage/publishers/gimnathperera>). The extension ID is `gimnathperera.whodidthis`.
-- [x] `"repository"`, `"bugs"` and `"homepage"` point to https://github.com/gimnathperera/whodidthis. The repository must be **public** before publishing, or README links and images on the Marketplace page will be broken.
-- [ ] Record the demo GIF (storyboard below), add it to the README via an https URL, and add screenshots of the hover card in a dark and a light theme.
-- [ ] Optional: also publish to Open VSX for VSCodium, Cursor and other editors (`npx ovsx publish`).
+## How a release happens
+1. A PR is opened. `CI` runs typecheck, lint and unit tests on Linux, macOS and Windows, packages the `.vsix` (downloadable from the run), and runs the integration tests inside VS Code on all three plus the oldest supported VS Code (1.106.0). `PR title` checks the title is a Conventional Commit.
+2. The PR is **squash-merged**; its title becomes the commit on `main`. The `main` ruleset requires a PR, the `CI passed` and `PR title` checks, and blocks force pushes.
+3. `Release` (`.github/workflows/release.yml`) runs CI again on `main`, then semantic-release reads the commits since the last `v*` tag:
+   - `fix:` / `perf:` / `revert:` → patch, `feat:` → minor, `feat!:` or a `BREAKING CHANGE:` footer → major
+   - anything else (`docs:`, `chore:`, `ci:`, `test:`, `refactor:`, `build:`) → no release
+4. For a release it:
+   1. sets the version in `package.json` and `package-lock.json`
+   2. adds the release notes to the top of `CHANGELOG.md`
+   3. packages `whodidthis-X.Y.Z.vsix`
+   4. commits `chore(release): X.Y.Z [skip ci]` and tags `vX.Y.Z` (pushed with the `RELEASE_DEPLOY_KEY` deploy key, the only actor allowed to bypass the ruleset)
+   5. creates the GitHub Release with the notes and the `.vsix`, and comments on the released PRs
+   6. publishes the `.vsix` to the VS Code Marketplace with `vsce publish --oidc` (Trusted Publishing; no token is stored)
+5. The Marketplace verifies the upload; the new version appears a few minutes later.
 
-## 2. Release checklist
-- [ ] `npm ci`
-- [ ] `npm run typecheck && npm run lint`
-- [ ] `npm run test:unit`
-- [ ] `npm run test:integration`
-- [ ] `npm run bench`, and update `BENCHMARKS.md` if the numbers changed noticeably
-- [ ] Update the version in `package.json` and the date and notes in `CHANGELOG.md`
-- [ ] `npm run package`
-- [ ] Check the package contents: `npx vsce ls`. It should contain only `dist/extension.js`, `media/icon.png`, `package.json`, `README.md`, `CHANGELOG.md`, `LICENSE` and `PRIVACY.md`.
-- [ ] Install the VSIX into a clean profile and run the manual checks below:
+The config is in `.releaserc.json`.
+
+## One-time setup (done)
+- [x] Publisher `gimnathperera` (<https://marketplace.visualstudio.com/manage/publishers/gimnathperera>); extension ID `gimnathperera.whodidthis`.
+- [x] 0.1.0 uploaded manually; tagged `v0.1.0` with a GitHub Release, which is where semantic-release starts counting.
+- [x] Repository public; squash merge only, with the PR title as the commit title.
+- [x] Deploy key "semantic-release" (write access) and the `RELEASE_DEPLOY_KEY` Actions secret.
+- [x] Ruleset "main" on the default branch, with the deploy key as the only bypass actor.
+- [ ] **Marketplace Trusted Publishing policy:** on the publisher page, open *Trusted Publishing* and add a GitHub Actions policy for owner `gimnathperera`, repository `whodidthis`, workflow `release.yml`.
+
+## When something goes wrong
+- **The Marketplace publish failed** (for example a verification error or an expired policy), but the tag and GitHub Release exist: fix the cause, then run *Actions → Release → Run workflow* with `tag` set to the release tag (e.g. `v0.2.0`). It publishes the `.vsix` from that GitHub Release, or builds one from the tag if it is missing.
   ```bash
-  code --user-data-dir /tmp/wdt-profile --extensions-dir /tmp/wdt-ext --install-extension whodidthis-<version>.vsix
+  gh workflow run release.yml -f tag=v0.2.0
+  ```
+- **A release went out with a bug:** merge a `fix:` PR. Versions are never reused or deleted. On the Marketplace you can also unpublish a specific version from the publisher page if it is harmful.
+- **Rotating the deploy key:** generate a new key, replace the deploy key and the `RELEASE_DEPLOY_KEY` secret, and update the ruleset bypass if the key ID changed.
+
+## Before a big release
+Not automated, but worth doing for minor and major releases:
+- [ ] `npm run bench`, and update `BENCHMARKS.md` if the numbers changed noticeably.
+- [ ] Download the `.vsix` from the PR's CI run, install it in a clean profile and go through the manual checks below:
+  ```bash
+  code --user-data-dir /tmp/wdt-profile --extensions-dir /tmp/wdt-ext --install-extension whodidthis.vsix
   code --user-data-dir /tmp/wdt-profile --extensions-dir /tmp/wdt-ext <some-repo>
   ```
-- [ ] Tag the release: `git tag v<version>`
-
-## 3. Publish
-```bash
-npx vsce login <publisher>          # needs an Azure DevOps Personal Access Token with Marketplace (Manage) scope
-npx vsce publish                    # or: npx vsce publish --packagePath whodidthis-<version>.vsix
-```
-After publishing, the listing appears within a few minutes. Check the README rendering, icon, categories and keywords on the Marketplace page.
+- [ ] Record the demo GIF (storyboard below) and add hover screenshots in a dark and a light theme to the README via https URLs.
 
 ## Manual checks (not covered by automated tests)
 - [ ] **Themes:** Default Dark Modern, Default Light Modern, High Contrast, High Contrast Light, plus one popular third-party dark theme and one light theme. In each, the annotation should be readable but clearly secondary, and the hover card should have no scrollbar.

@@ -112,7 +112,11 @@ describe('WhoDidThis in VS Code', function () {
 
   it('shows the current line author, time and message inline', async () => {
     const editor = await open(file, 1);
-    const text = await waitFor(() => api.inline.renderedText, 'inline annotation');
+    // The editor opens on line 0, so wait for the annotation to reach line 1.
+    const text = await waitFor(
+      () => (api.inline.isAnnotated(editor.document, 1) ? api.inline.renderedText : undefined),
+      'inline annotation on line 2',
+    );
     assert.match(text, /^Bob Smith · .+ ago · Fix discount calculation for premium users$/);
     assert.ok(api.inline.isAnnotated(editor.document, 1));
 
@@ -154,7 +158,7 @@ describe('WhoDidThis in VS Code', function () {
 
   it('attributes unsaved edits as uncommitted and hides the annotation while typing', async () => {
     const editor = await open(file, 4);
-    await waitFor(() => api.inline.renderedText, 'annotation');
+    await waitFor(() => (api.inline.isAnnotated(editor.document, 4) ? true : undefined), 'annotation on the opened line');
     await editor.edit((b) => b.insert(new vscode.Position(4, 0), '// edited '));
     assert.equal(api.inline.renderedText, undefined, 'hidden while typing');
     const text = await waitFor(() => api.inline.renderedText, 'annotation after typing', 5000);
@@ -166,7 +170,7 @@ describe('WhoDidThis in VS Code', function () {
 
   it('shows a hover card with escaped commit text and allow-listed actions', async () => {
     const editor = await open(file, 3);
-    await waitFor(() => api.inline.renderedText, 'annotation');
+    await waitFor(() => (api.inline.isAnnotated(editor.document, 3) ? true : undefined), 'annotation on the opened line');
     const end = editor.document.lineAt(3).range.end;
     const hovers = await vscode.commands.executeCommand<vscode.Hover[]>('vscode.executeHoverProvider', editor.document.uri, end);
     const ours = hovers
