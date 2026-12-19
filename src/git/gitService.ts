@@ -118,7 +118,8 @@ export class GitService {
         .run(['rev-parse', '--show-toplevel', '--show-prefix'], { cwd: dir })
         .then((out) => {
           const [root, prefix = ''] = out.split('\n');
-          return root ? { root, prefix } : null;
+          // Git prints C:/forward/slashes on Windows; use the platform's native form.
+          return root ? { root: path.normalize(root), prefix } : null;
         })
         .catch((error: unknown) => {
           if (error instanceof GitError && error.kind === 'notFound') throw error;

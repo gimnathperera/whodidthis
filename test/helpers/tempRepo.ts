@@ -18,8 +18,9 @@ export class TempRepo {
   private clock = Date.UTC(2026, 0, 1, 12, 0, 0) / 1000;
 
   constructor(prefix = 'whodidthis-') {
-    // realpath avoids /var vs /private/var differences on macOS.
-    this.root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
+    // Native realpath avoids /var vs /private/var on macOS and expands 8.3 short names
+    // (C:\Users\RUNNER~1) on Windows, so paths compare equal to what Git reports.
+    this.root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
     this.git('init', '-q', '-b', 'main');
     this.git('config', 'user.name', ALICE.name);
     this.git('config', 'user.email', ALICE.email);
