@@ -12,6 +12,7 @@ import type { Settings } from '../config';
 export const HOVER_COMMANDS = [
   'whodidthis.viewChanges',
   'whodidthis.viewFileHistory',
+  'whodidthis.viewLineHistory',
   'whodidthis.copyCommitHash',
   'whodidthis.openCommitOnRemote',
   'whodidthis.showLineDetails',
@@ -56,6 +57,7 @@ export function buildHoverMarkdown(
     md.appendMarkdown(
       [
         commandLink('$(diff) Compare with HEAD', 'whodidthis.viewChanges', arg, 'Compare with the last committed version'),
+        commandLink('$(versions) Line History', 'whodidthis.viewLineHistory', arg, 'Step back through earlier changes to this line'),
         commandLink('$(history) File History', 'whodidthis.viewFileHistory', arg, 'View the history of this file'),
       ].join(SEP),
     );
@@ -94,6 +96,7 @@ export function buildHoverMarkdown(
   md.appendMarkdown('\n\n---\n\n');
   const actions = [
     commandLink('$(diff) View Changes', 'whodidthis.viewChanges', arg, 'Compare with the previous version'),
+    commandLink('$(versions) Line History', 'whodidthis.viewLineHistory', arg, 'Step back through earlier changes to this line'),
     commandLink('$(history) File History', 'whodidthis.viewFileHistory', arg, 'View the history of this file'),
     commandLink('$(copy) Copy Hash', 'whodidthis.copyCommitHash', arg, 'Copy the full commit hash'),
   ];

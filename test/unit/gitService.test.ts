@@ -295,4 +295,92 @@ describe('GitService (real repositories)', function () {
     assert.equal(outcome.kind, 'ok');
     assert.equal(lineBlame(outcome, 0, 'a.ts')?.commit.uncommitted, true);
   });
+
+  describe('line history', () => {
+    const current = async (relPath: string, line: number) => {
+      const found = lineBlame(await blame(relPath), line, relPath);
+      assert.ok(found, `blame for line ${line + 1}`);
+      return found;
+    };
+
+    it('steps back to the earlier version of a line, following moved lines', async () => {
+      repo.write('a.ts', 'one\ntwo\nthree\nfour\nfive\nsix\n');
+      const alice = repo.commit('Add a', ALICE);
+      repo.write('a.ts', 'x1\nx2\nx3\none\ntwo\nthree\nfour\nFIVE\nsix\n');
+      const bob = repo.commit('Shout five', BOB);
+
+      const latest = await current('a.ts', 7);
+      assert.equal(latest.commit.sha, bob);
+      const step = await service.lineStepBefore(repo.root, latest, false);
+      assert.equal(step.kind, 'step');
+      if (step.kind !== 'step') return;
+      assert.equal(step.commit.sha, alice);
+      assert.equal(step.commit.author, ALICE.name);
+      assert.equal(step.line.origLine, 5);
+      assert.equal(step.line.text, 'five');
+
+      assert.deepEqual(await service.lineStepBefore(repo.root, step, false), { kind: 'end', reason: 'first' });
+    });
+
+    it('ends with "added" for a line that a later commit added', async () => {
+      repo.write('a.ts', 'one\n');
+      repo.commit('Add a', ALICE);
+      repo.write('a.ts', 'zero\none\n');
+      repo.commit('Add zero', BOB);
+      const latest = await current('a.ts', 0);
+      assert.deepEqual(await service.lineStepBefore(repo.root, latest, false), { kind: 'end', reason: 'added' });
+    });
+
+    it('follows a rename', async () => {
+      // Enough unchanged lines for Git to detect the rename.
+      const body = Array.from({ length: 20 }, (_, i) => `const line${i} = ${i};`);
+      repo.write('old name.ts', ['change me', ...body].join('\n') + '\n');
+      const alice = repo.commit('Add file', ALICE);
+      repo.git('mv', 'old name.ts', 'new name.ts');
+      repo.write('new name.ts', ['changed', ...body].join('\n') + '\n');
+      repo.commit('Rename and change', BOB);
+      const latest = await current('new name.ts', 0);
+      assert.equal(latest.commit.previous?.filename, 'old name.ts');
+      const step = await service.lineStepBefore(repo.root, latest, false);
+      assert.equal(step.kind, 'step');
+      if (step.kind !== 'step') return;
+      assert.equal(step.commit.sha, alice);
+      assert.equal(step.line.filename, 'old name.ts');
+      assert.equal(step.line.text, 'change me');
+    });
+
+    it('can skip whitespace-only changes', async () => {
+      repo.write('a.ts', 'value\n');
+      const alice = repo.commit('Add', ALICE);
+      repo.write('a.ts', '  value\n');
+      const bob = repo.commit('Indent', BOB);
+      repo.write('a.ts', '  VALUE\n');
+      repo.commit('Shout', CAROL);
+      const latest = await current('a.ts', 0);
+      const plain = await service.lineStepBefore(repo.root, latest, false);
+      const ignoring = await service.lineStepBefore(repo.root, latest, true);
+      assert.equal(plain.kind === 'step' && plain.commit.sha, bob);
+      assert.equal(ignoring.kind === 'step' && ignoring.commit.sha, alice);
+    });
+
+    it('continues from HEAD for a line with uncommitted edits', async () => {
+      repo.write('a.ts', 'one\ntwo\nthree\n');
+      const alice = repo.commit('Add a', ALICE);
+      repo.write('a.ts', 'new\none\nTWO\nthree\n');
+      const step = await service.lineStepFromWorkingTree(repo.root, 'a.ts', 3, false);
+      assert.equal(step.kind, 'step');
+      if (step.kind !== 'step') return;
+      assert.equal(step.commit.sha, alice);
+      assert.equal(step.line.text, 'two');
+      assert.deepEqual(await service.lineStepFromWorkingTree(repo.root, 'a.ts', 1, false), { kind: 'end', reason: 'newUncommitted' });
+    });
+
+    it('reports new lines in untracked files and repositories without commits', async () => {
+      repo.write('a.ts', 'one\n');
+      assert.deepEqual(await service.lineStepFromWorkingTree(repo.root, 'a.ts', 1, false), { kind: 'end', reason: 'newUncommitted' });
+      repo.commit('Add a', ALICE);
+      repo.write('b.ts', 'untracked\n');
+      assert.deepEqual(await service.lineStepFromWorkingTree(repo.root, 'b.ts', 1, false), { kind: 'end', reason: 'newUncommitted' });
+    });
+  });
 });

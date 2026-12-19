@@ -28,6 +28,8 @@ export interface BlameLine {
   finalLine: number;
   /** Path of the file in that commit (differs after renames). */
   filename: string;
+  /** The line's text, only when parsed with `withText`. */
+  text?: string;
 }
 
 export interface BlameResult {
@@ -58,20 +60,30 @@ function emptyCommit(sha: string): BlameCommit {
 
 const HEADER = /^([0-9a-f]{40}|[0-9a-f]{64}) (\d+) (\d+)(?: (\d+))?$/;
 
+export interface ParseOptions {
+  /** Keep each line's text. Off by default to keep whole-file results small. */
+  withText?: boolean;
+}
+
 /** Parses `git blame --porcelain` output. */
-export function parseBlamePorcelain(output: string): BlameResult {
+export function parseBlamePorcelain(output: string, options: ParseOptions = {}): BlameResult {
   const result: BlameResult = { lines: [], commits: new Map() };
   const rows = output.split('\n');
   let current: BlameCommit | undefined;
   let origLine = 0;
   let finalLine = 0;
   let filename = '';
+  // Git prints "filename" only when it changes for a commit; carry it forward.
+  const lastFilename = new Map<string, string>();
 
   for (const row of rows) {
     if (row.startsWith('\t')) {
       // Content line: ends one entry.
       if (current) {
-        result.lines[finalLine - 1] = { sha: current.sha, origLine, finalLine, filename };
+        const name = filename || lastFilename.get(current.sha) || '';
+        const line: BlameLine = { sha: current.sha, origLine, finalLine, filename: name };
+        if (options.withText) line.text = row.slice(1).replace(/\r$/, '');
+        result.lines[finalLine - 1] = line;
       }
       continue;
     }
@@ -129,6 +141,7 @@ export function parseBlamePorcelain(output: string): BlameResult {
       }
       case 'filename':
         filename = unquoteGitPath(value);
+        lastFilename.set(current.sha, filename);
         break;
       default:
         break;

@@ -4,6 +4,7 @@ import { BlameCommit, BlameLine, BlameResult, UNCOMMITTED_SHA, parseBlamePorcela
 import { CoalescingCache, LruCache } from './cache';
 import { COMMIT_FORMAT, CommitDetails, LOG_FORMAT, LogEntry, parseCommitDetails, parseFileLog } from './logParser';
 import { ParsedRemote, chooseRemote, parseRemoteConfig } from './remotes';
+import { mapLineToParent, parseZeroContextHunks } from './lineMap';
 import type { Identity } from '../ui/format';
 
 export interface RepoInfo {
@@ -41,6 +42,19 @@ export interface HistoryPage {
   entries: LogEntry[];
   hasMore: boolean;
 }
+
+/** One step back in a line's history. */
+export type LineStep =
+  | { kind: 'step'; line: BlameLine; commit: BlameCommit }
+  | {
+      kind: 'end';
+      /**
+       * first: the line was in the file's first version. added: the commit added the line.
+       * shallow: earlier history is missing from a shallow clone. newUncommitted: the line
+       * is not in HEAD.
+       */
+      reason: 'first' | 'added' | 'shallow' | 'newUncommitted';
+    };
 
 export interface RemoteInfo {
   name: string;
@@ -226,6 +240,84 @@ export class GitService {
     } catch (error) {
       if (error instanceof GitError && error.kind === 'failed') return undefined;
       throw error;
+    }
+  }
+
+  /**
+   * The change to a line before the given one: maps the line into the parent version
+   * with a zero-context diff, then blames that single line there.
+   */
+  async lineStepBefore(
+    root: string,
+    from: { line: BlameLine; commit: BlameCommit },
+    ignoreWhitespace: boolean,
+    signal?: AbortSignal,
+  ): Promise<LineStep> {
+    const { line, commit } = from;
+    const previous = commit.previous;
+    if (!previous) {
+      return { kind: 'end', reason: commit.boundary && (await this.isShallow(root, signal)) ? 'shallow' : 'first' };
+    }
+    if (!SAFE_SHA.test(previous.sha) || !SAFE_SHA.test(commit.sha)) return { kind: 'end', reason: 'first' };
+    const diff = await this.git(
+      root,
+      ['diff', '-U0', '--no-color', '--no-ext-diff', '--no-textconv', `${previous.sha}:${previous.filename}`, `${commit.sha}:${line.filename}`],
+      signal,
+    );
+    const parentLine = mapLineToParent(parseZeroContextHunks(diff), line.origLine);
+    if (parentLine === 'added') return { kind: 'end', reason: 'added' };
+    return (await this.blameOneLine(root, previous.sha, previous.filename, parentLine, ignoreWhitespace, signal)) ?? { kind: 'end', reason: 'added' };
+  }
+
+  /**
+   * The committed change behind a line that has uncommitted edits: maps the line of the
+   * file on disk into HEAD, then blames it there. Unsaved edits are not considered.
+   */
+  async lineStepFromWorkingTree(
+    root: string,
+    relPath: string,
+    line: number,
+    ignoreWhitespace: boolean,
+    signal?: AbortSignal,
+  ): Promise<LineStep> {
+    if (!(await this.readHead(root))) return { kind: 'end', reason: 'newUncommitted' };
+    const diff = await this.git(root, ['diff', '-U0', '--no-color', '--no-ext-diff', '--no-textconv', 'HEAD', '--', relPath], signal);
+    const headLine = mapLineToParent(parseZeroContextHunks(diff), line);
+    if (headLine === 'added') return { kind: 'end', reason: 'newUncommitted' };
+    return (await this.blameOneLine(root, 'HEAD', relPath, headLine, ignoreWhitespace, signal)) ?? { kind: 'end', reason: 'newUncommitted' };
+  }
+
+  /** Blame of one 1-based line at a revision, with its text. Undefined when the line or file is not there. */
+  private async blameOneLine(
+    root: string,
+    rev: string,
+    relPath: string,
+    line: number,
+    ignoreWhitespace: boolean,
+    signal?: AbortSignal,
+  ): Promise<LineStep | undefined> {
+    if (!isSafeRef(rev) || line < 1) return undefined;
+    const args = ['blame', '--porcelain'];
+    if (ignoreWhitespace) args.push('-w');
+    args.push('-L', `${line},${line}`, rev, '--', relPath);
+    let output: string;
+    try {
+      output = await this.git(root, args, signal);
+    } catch (error) {
+      if (error instanceof GitError && error.kind === 'failed') return undefined;
+      throw error;
+    }
+    const result = parseBlamePorcelain(output, { withText: true });
+    const found = result.lines.find((l): l is BlameLine => l !== undefined);
+    const commit = found ? result.commits.get(found.sha) : undefined;
+    return found && commit ? { kind: 'step', line: found, commit } : undefined;
+  }
+
+  private async isShallow(root: string, signal?: AbortSignal): Promise<boolean> {
+    try {
+      return (await this.git(root, ['rev-parse', '--is-shallow-repository'], signal)).trim() === 'true';
+    } catch {
+      return false;
     }
   }
 

@@ -6,6 +6,7 @@ import { commitUrl } from '../git/remotes';
 import { Identity, capitalize, formatRelative, isCurrentUser, noIcons, shortSha } from './format';
 import { viewHistoryEntry } from './diff';
 import type { Settings } from '../config';
+import { COPY_BUTTON, REMOTE_BUTTON } from './buttons';
 
 const PAGE_SIZE = 50;
 
@@ -18,9 +19,6 @@ interface MoreItem extends vscode.QuickPickItem {
 }
 
 type Item = CommitItem | MoreItem | vscode.QuickPickItem;
-
-const COPY_BUTTON: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('copy'), tooltip: 'Copy Commit Hash' };
-const REMOTE_BUTTON: vscode.QuickInputButton = { iconPath: new vscode.ThemeIcon('link-external'), tooltip: 'Open on Remote' };
 
 /** A searchable, paged Quick Pick of a file's history. Follows renames. */
 export async function showFileHistory(
