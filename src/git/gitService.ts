@@ -76,6 +76,14 @@ export function lineBlame(outcome: BlameOutcome | undefined, line: number, relPa
   return commit ? { line: blameLine, commit } : undefined;
 }
 
+/** A full or abbreviated hash, optionally followed by `^`, or HEAD. Nothing that Git could read as an option. */
+const SAFE_REF = /^(?:[0-9a-f]{4,64}|HEAD)\^?$/;
+const SAFE_SHA = /^[0-9a-f]{4,64}$/;
+
+export function isSafeRef(ref: string): boolean {
+  return SAFE_REF.test(ref);
+}
+
 function isUntrackedError(error: unknown): boolean {
   if (!(error instanceof GitError) || error.kind !== 'failed') return false;
   return /no such path .* in HEAD|no such ref: ?HEAD|bad revision 'HEAD'|does not have any commits|ambiguous argument 'HEAD'/i.test(
@@ -175,7 +183,7 @@ export class GitService {
 
   /** Full commit message and metadata. Cached by repository and hash. */
   async commitDetails(root: string, sha: string, signal?: AbortSignal): Promise<CommitDetails | undefined> {
-    if (sha === UNCOMMITTED_SHA) return undefined;
+    if (sha === UNCOMMITTED_SHA || !SAFE_SHA.test(sha)) return undefined;
     const details = await this.commits.get(
       `${root}\0${sha}`,
       async (inner) => {
@@ -211,6 +219,7 @@ export class GitService {
 
   /** File contents at `ref:path`, or undefined when it does not exist there. */
   async readFileAt(root: string, ref: string, relPath: string, signal?: AbortSignal): Promise<string | undefined> {
+    if (!isSafeRef(ref) || !path.isAbsolute(root)) return undefined;
     try {
       return await this.git(root, ['cat-file', '-p', `${ref}:${relPath}`], signal);
     } catch (error) {

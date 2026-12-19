@@ -3,9 +3,6 @@ import { BlameOutcome, BlameRequest, GitService, LineBlame, RepoInfo, lineBlame 
 import { Identity, isCurrentUser } from './ui/format';
 import type { Settings } from './config';
 
-/** Files with more lines than this are blamed in windows around the cursor. */
-export const LARGE_FILE_LINES = 5000;
-export const WINDOW_LINES = 400;
 /** Documents larger than this (in characters) are not blamed automatically. */
 export const MAX_DOCUMENT_CHARS = 5 * 1024 * 1024;
 
@@ -71,8 +68,11 @@ export class LineResolver {
     this.service.resetRepositories();
   }
 
-  private request(document: vscode.TextDocument, repo: RepoInfo, line: number, withContents: boolean): BlameRequest {
-    const total = gitLineCount(document);
+  /**
+   * Always the whole file: benchmarks showed `git blame -L` costs about as much as a full
+   * blame (the history walk dominates), so one blame per document version serves every line.
+   */
+  private request(document: vscode.TextDocument, repo: RepoInfo, withContents: boolean): BlameRequest {
     const request: BlameRequest = {
       root: repo.root,
       relPath: repo.relPath,
@@ -81,10 +81,6 @@ export class LineResolver {
     };
     // Unsaved text is blamed as-is so local edits are attributed correctly.
     if (withContents && document.isDirty) request.contents = document.getText();
-    if (total > LARGE_FILE_LINES) {
-      const index = Math.floor(line / WINDOW_LINES);
-      request.range = [index * WINDOW_LINES + 1, Math.min(total, (index + 1) * WINDOW_LINES)];
-    }
     return request;
   }
 
@@ -109,7 +105,7 @@ export class LineResolver {
     if (LineResolver.check(document)) return undefined;
     const repo = this.repoByUri.get(document.uri.toString());
     if (!repo || line >= gitLineCount(document)) return undefined;
-    const outcome = this.service.peekBlame(this.request(document, repo, line, false));
+    const outcome = this.service.peekBlame(this.request(document, repo, false));
     return outcome ? this.context(document, repo, line, outcome) : undefined;
   }
 
@@ -121,15 +117,12 @@ export class LineResolver {
     if (!repo) return 'noRepo';
     if (signal?.aborted) return 'noBlame';
     if (line >= gitLineCount(document)) return 'noBlame';
-    const outcome = await this.service.blame(this.request(document, repo, line, true), signal);
+    const outcome = await this.service.blame(this.request(document, repo, true), signal);
     if (outcome.kind === 'ignored') return 'ignored';
     return this.context(document, repo, line, outcome) ?? 'noBlame';
   }
 
-  /**
-   * Blame for a block of lines (0-based, inclusive). Large files are blamed for exactly
-   * this range; smaller files reuse the cached full-file blame.
-   */
+  /** Blame for a block of lines (0-based, inclusive), from the cached full-file blame. */
   async resolveRange(
     document: vscode.TextDocument,
     startLine: number,
@@ -143,9 +136,7 @@ export class LineResolver {
     const total = gitLineCount(document);
     const start = Math.max(0, Math.min(startLine, total - 1));
     const end = Math.max(start, Math.min(endLine, total - 1));
-    const request = this.request(document, repo, start, true);
-    if (total > LARGE_FILE_LINES) request.range = [start + 1, end + 1];
-    const outcome = await this.service.blame(request, signal);
+    const outcome = await this.service.blame(this.request(document, repo, true), signal);
     if (outcome.kind === 'ignored') return 'ignored';
     return { repo, outcome, start, end };
   }

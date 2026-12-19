@@ -181,6 +181,15 @@ describe('GitService (real repositories)', function () {
     assert.equal(await service.readFileAt(repo.root, first, 'missing.ts'), undefined);
   });
 
+  it('refuses refs that Git could read as options', async () => {
+    repo.write('a.ts', 'x\n');
+    repo.commit('v1');
+    assert.equal(await service.readFileAt(repo.root, '--output=/tmp/x', 'a.ts'), undefined);
+    assert.equal(await service.readFileAt(repo.root, 'HEAD', 'a.ts'), 'x\n');
+    assert.equal(await service.readFileAt('relative/root', 'HEAD', 'a.ts'), undefined);
+    assert.equal(await service.commitDetails(repo.root, '--all'), undefined);
+  });
+
   it('loads full commit details', async () => {
     repo.write('a.ts', 'x\n');
     const sha = repo.commit('Fix discount calculation\n\nCorrected the calculation logic.\n- item');
@@ -233,5 +242,56 @@ describe('GitService (real repositories)', function () {
     } finally {
       repo.git('worktree', 'remove', '--force', wt);
     }
+  });
+
+  it('works in a submodule', async () => {
+    const sub = new TempRepo('whodidthis-sub-');
+    try {
+      sub.write('lib.ts', 'export const x = 1;\n');
+      sub.commit('Sub commit', BOB);
+      repo.write('a.ts', 'x\n');
+      repo.commit('Parent');
+      repo.git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', sub.root, 'vendor/sub');
+      repo.commit('Add submodule');
+      const info = await service.locate(repo.path('vendor/sub/lib.ts'));
+      assert.ok(info);
+      assert.notEqual(info.root, repo.root);
+      assert.equal(info.relPath, 'lib.ts');
+      const outcome = await service.blame({ root: info.root, relPath: 'lib.ts', version: 1, ignoreWhitespace: false });
+      assert.equal(lineBlame(outcome, 0, 'lib.ts')?.commit.author, BOB.name);
+    } finally {
+      sub.dispose();
+    }
+  });
+
+  it('works with a detached HEAD and no upstream', async () => {
+    repo.write('a.ts', 'one\n');
+    const first = repo.commit('one');
+    repo.write('a.ts', 'two\n');
+    repo.commit('two');
+    repo.git('checkout', '-q', '--detach', first);
+    const outcome = await blame('a.ts');
+    assert.equal(lineBlame(outcome, 0, 'a.ts')?.commit.sha, first);
+    repo.git('remote', 'add', 'origin', 'git@github.com:team/repo.git');
+    assert.equal((await service.remote(repo.root))?.name, 'origin');
+  });
+
+  it('attributes conflict markers during a merge conflict as uncommitted', async () => {
+    repo.write('a.ts', 'base\n');
+    repo.commit('base');
+    repo.git('checkout', '-q', '-b', 'other');
+    repo.write('a.ts', 'theirs\n');
+    repo.commit('theirs', BOB);
+    repo.git('checkout', '-q', 'main');
+    repo.write('a.ts', 'ours\n');
+    repo.commit('ours', CAROL);
+    try {
+      repo.git('merge', '-q', 'other');
+    } catch {
+      // Expected conflict.
+    }
+    const outcome = await blame('a.ts');
+    assert.equal(outcome.kind, 'ok');
+    assert.equal(lineBlame(outcome, 0, 'a.ts')?.commit.uncommitted, true);
   });
 });
